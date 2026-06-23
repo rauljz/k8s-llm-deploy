@@ -1,0 +1,30 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: llm-inference-helm
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: k8s-llm-deploy
+    deployment-method: helm
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/rauljz/k8s-llm-deploy.git
+    targetRevision: main
+    path: helm/llm-inference
+    helm:
+      valueFiles:
+        - values.yaml
+        - values-dev.yaml
+      parameters:
+        - name: replicaCount
+          value: "1"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: llm-inference
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

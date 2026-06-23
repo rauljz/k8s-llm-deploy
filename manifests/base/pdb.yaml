@@ -1,0 +1,13 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: llm-inference
+  namespace: llm-inference
+  labels:
+    app.kubernetes.io/name: llm-inference
+    app.kubernetes.io/component: inference
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: llm-inference

@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: llm-inference
+  namespace: llm-inference
+data:
+  MODEL_ID: "meta-llama/Meta-Llama-3-8B-Instruct"
+  MAX_MODEL_LEN: "8192"
+  LOG_LEVEL: "WARN"

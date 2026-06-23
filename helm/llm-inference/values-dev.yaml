@@ -1,0 +1,34 @@
+# Development overlay — single replica, no GPU, reduced resources
+replicaCount: 1
+
+model:
+  id: "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  maxModelLen: 1024
+
+resources:
+  requests:
+    cpu: "500m"
+    memory: "4Gi"
+  limits:
+    cpu: "2"
+    memory: "8Gi"
+
+gpu:
+  enabled: false
+
+autoscaling:
+  enabled: false
+
+persistence:
+  enabled: true
+  size: 10Gi
+
+pdb:
+  enabled: false
+
+networkPolicy:
+  enabled: false
+
+configMap:
+  extraEnv:
+    LOG_LEVEL: "DEBUG"

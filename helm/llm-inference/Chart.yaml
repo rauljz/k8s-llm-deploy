@@ -1,0 +1,14 @@
+apiVersion: v2
+name: llm-inference
+description: Production-ready Helm chart for serving LLMs on Kubernetes (vLLM OpenAI-compatible API)
+type: application
+version: 0.1.0
+appVersion: "0.6.4"
+keywords:
+  - llm
+  - inference
+  - vllm
+  - kubernetes
+  - mlops
+maintainers:
+  - name: raul.jimenez

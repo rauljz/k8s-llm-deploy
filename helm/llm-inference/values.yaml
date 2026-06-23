@@ -1,0 +1,163 @@
+# Default values for llm-inference.
+# Override per environment with values-dev.yaml / values-prod.yaml
+
+replicaCount: 1
+
+image:
+  repository: vllm/vllm-openai
+  tag: "v0.6.4"
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 1000
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: false
+  capabilities:
+    drop:
+      - ALL
+
+# Model configuration (mounted via ConfigMap)
+model:
+  # Small model suitable for demos; swap for your production model
+  id: "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  maxModelLen: 2048
+  dtype: "auto"
+  trustRemoteCode: false
+  # HuggingFace token for gated models (stored in Secret)
+  useHuggingFaceToken: false
+
+vllm:
+  host: "0.0.0.0"
+  port: 8000
+  gpuMemoryUtilization: 0.90
+  tensorParallelSize: 1
+  extraArgs: []
+  # Example: ["--enforce-eager", "--disable-log-requests"]
+
+resources:
+  requests:
+    cpu: "2"
+    memory: "8Gi"
+    # Uncomment when GPU nodes are available
+    # nvidia.com/gpu: "1"
+  limits:
+    cpu: "4"
+    memory: "16Gi"
+    # nvidia.com/gpu: "1"
+
+# GPU node scheduling (disabled by default for local/kind clusters)
+gpu:
+  enabled: false
+  nodeSelector:
+    nvidia.com/gpu.present: "true"
+  tolerations:
+    - key: nvidia.com/gpu
+      operator: Exists
+      effect: NoSchedule
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+service:
+  type: ClusterIP
+  port: 8000
+  annotations: {}
+
+ingress:
+  enabled: false
+  className: nginx
+  annotations: {}
+  hosts:
+    - host: llm.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+# Horizontal Pod Autoscaler
+autoscaling:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 4
+  targetCPUUtilizationPercentage: 70
+  # Optional: scale on memory instead of or in addition to CPU
+  targetMemoryUtilizationPercentage: null
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies:
+        - type: Percent
+          value: 25
+          periodSeconds: 60
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 30
+
+# Pod Disruption Budget
+pdb:
+  enabled: true
+  minAvailable: 1
+
+# Probes — vLLM exposes /health and /v1/models
+probes:
+  liveness:
+    enabled: true
+    initialDelaySeconds: 120
+    periodSeconds: 30
+    timeoutSeconds: 10
+    failureThreshold: 3
+  readiness:
+    enabled: true
+    initialDelaySeconds: 60
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 6
+
+# Persistent volume for HuggingFace model cache
+persistence:
+  enabled: true
+  storageClass: ""
+  accessMode: ReadWriteOnce
+  size: 20Gi
+  mountPath: /root/.cache/huggingface
+
+# Secrets — set via --set or external secret manager in prod
+secrets:
+  # huggingfaceToken: ""  # HF_TOKEN for gated models
+  existingSecret: ""
+  existingSecretKey: "huggingface-token"
+
+networkPolicy:
+  enabled: false
+  ingress:
+  # Allow traffic only from same namespace or ingress controller
+    - from:
+        - podSelector: {}
+      ports:
+        - protocol: TCP
+          port: 8000
+
+configMap:
+  # Additional env vars injected into the pod
+  extraEnv: {}
+  # LOG_LEVEL: "INFO"

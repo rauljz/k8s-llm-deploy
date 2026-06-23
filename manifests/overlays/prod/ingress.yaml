@@ -1,0 +1,28 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: llm-inference
+  namespace: llm-inference
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "300"
+  labels:
+    app.kubernetes.io/name: llm-inference
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - llm.prod.example.com
+      secretName: llm-inference-tls
+  rules:
+    - host: llm.prod.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: llm-inference
+                port:
+                  number: 8000

@@ -1,0 +1,66 @@
+# Production overlay — GPU, autoscaling, ingress, network policies
+replicaCount: 2
+
+model:
+  id: "meta-llama/Meta-Llama-3-8B-Instruct"
+  maxModelLen: 8192
+  useHuggingFaceToken: true
+
+resources:
+  requests:
+    cpu: "4"
+    memory: "24Gi"
+    nvidia.com/gpu: "1"
+  limits:
+    cpu: "8"
+    memory: "32Gi"
+    nvidia.com/gpu: "1"
+
+gpu:
+  enabled: true
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 8
+  targetCPUUtilizationPercentage: 60
+  targetMemoryUtilizationPercentage: 75
+
+persistence:
+  enabled: true
+  size: 50Gi
+  storageClass: "gp3"
+
+pdb:
+  enabled: true
+  minAvailable: 1
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "300"
+  hosts:
+    - host: llm.prod.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: llm-inference-tls
+      hosts:
+        - llm.prod.example.com
+
+networkPolicy:
+  enabled: true
+
+probes:
+  liveness:
+    initialDelaySeconds: 180
+  readiness:
+    initialDelaySeconds: 90
+
+# In prod, inject token via External Secrets Operator or sealed-secrets:
+# secrets:
+#   existingSecret: llm-inference-hf-token
